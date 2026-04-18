@@ -1,0 +1,99 @@
+name: Upload new macOS App Versions to UEM
+run-name: ${{ gitea.actor }} is Uploading new macOS App Versions to UEM 🚀
+on:
+  workflow_dispatch: {}   # allows manual triggering
+  schedule:
+    - cron: "0 11 * * *"   # runs every day at 11:00 server time
+
+jobs:
+  Upload-App-Updates:
+    runs-on: "ubuntu-latest"
+    steps:
+      - name: Install zsh
+        run: |
+          apt update
+          apt install -y zsh
+      - name: Check out repository code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true   # required for pushing in Gitea
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v4
+        with:
+          python-version: 3.14
+      - name: Create venv
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv
+          source .venv/bin/activate
+          python3 -m pip install --upgrade pip
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          source .venv/bin/activate
+          pip3 install -r requirements.txt
+      - name: Upload new macOS App Versions to UEM
+        env:
+          DOWNLOADTARGET_JSON: ${{ vars.DOWNLOADTARGET_JSON }}
+          APPLIST_JSON: ${{ vars.APPLIST_JSON }}
+          WEBDAV_HOSTNAME: ${{ vars.WEBDAV_HOSTNAME }}
+          WEBDAV_LOGIN: ${{ secrets.WEBDAV_LOGIN }}
+          WEBDAV_PASSWORD: ${{ secrets.WEBDAV_PASSWORD }}
+          INSTALLOMATOR_REPO_URL: ${{ vars.INSTALLOMATOR_REPO_URL }}
+          INSTALLOMATOR_REPO_USERNAME: ${{ secrets.INSTALLOMATOR_REPO_USERNAME }}
+          INSTALLOMATOR_REPO_PASSWORD: ${{ secrets.INSTALLOMATOR_REPO_PASSWORD }}
+          INSTALLOMATOR_REPO_BRANCH: ${{ vars.INSTALLOMATOR_REPO_BRANCH }}
+          WORKSPACE_ONE_API_URL: ${{ vars.WORKSPACE_ONE_API_URL }}
+          WORKSPACE_ONE_API_USER: ${{ secrets.WORKSPACE_ONE_API_USER }}
+          WORKSPACE_ONE_API_PASSWORD: ${{ secrets.WORKSPACE_ONE_API_PASSWORD }}
+          WORKSPACE_ONE_API_KEY: ${{ secrets.WORKSPACE_ONE_API_KEY }}
+          UEM_OGID: ${{ vars.UEM_OGID }}
+          OVERRIDE_APP_NAME: ${{ inputs.OVERRIDE_APP_NAME }}
+          APP_NAME: ${{ inputs.APP_NAME }}
+          S3_ENDPOINT_URL: ${{ vars.S3_ENDPOINT_URL }}
+          S3_BUCKET_NAME: ${{ vars.S3_BUCKET_NAME }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          LOG_LEVEL: ${{ vars.LOG_LEVEL }}
+        run: |
+          source .venv/bin/activate
+          python3 UploadAppUpdate.py
+      - name: Configure git
+        run: |
+          git config user.name "MARS Bot"
+          git config user.email "mars-bot@users.noreply.github.com"
+      - name: Commit APPLIST_JSON if changed
+        run: |
+          set -euo pipefail
+          git fetch origin "${{ gitea.ref_name }}"
+          git add ${{ vars.APPLIST_JSON }}
+          if git diff --cached --quiet; then
+            echo "No changes in ${{ vars.APPLIST_JSON }}"
+            exit 0
+          fi
+          git commit -m "Automated update of ${{ vars.APPLIST_JSON }}"
+          git push --force-with-lease origin "${{ gitea.ref_name }}"
+      - name: Cleanup
+        if: always()
+        run: |
+          echo "Cleaning up workspace…"
+          # Remove Python venv
+          rm -rf .venv
+
+          # Remove temporary directories if you created any
+          rm -rf Installomator/ || true
+
+          # Remove generated files that should not persist
+          rm -f *.tmp || true
+
+          # Unset environment variables (only affects this step)
+          unset WEBDAV_LOGIN
+          unset WEBDAV_PASSWORD
+          unset INSTALLOMATOR_REPO_USERNAME
+          unset INSTALLOMATOR_REPO_PASSWORD
+          unset WORKSPACE_ONE_API_USERNAME
+          unset WORKSPACE_ONE_API_PASSWORD
+          unset WORKSPACE_ONE_API_KEY
+          unset S3_ACCESS_KEY_ID
+          unset S3_SECRET_ACCESS_KEY

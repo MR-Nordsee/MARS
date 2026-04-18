@@ -1,0 +1,95 @@
+name: Download new macOS Apps
+run-name: ${{ gitea.actor }} is downloading new macOS Apps 🚀
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "sw-download.json"
+
+jobs:
+  Download-Apps:
+    runs-on: macos
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true   # required for pushing in Gitea
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v4
+        with:
+          python-version: 3.14
+      - name: Create venv
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv
+          source .venv/bin/activate
+          python3 -m pip install --upgrade pip
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          source .venv/bin/activate
+          pip3 install -r requirements.txt
+      - name: Download new macOS Apps
+        env:
+          DOWNLOADTARGET_JSON: ${{ vars.DOWNLOADTARGET_JSON }}
+          WEBDAV_HOSTNAME: ${{ vars.WEBDAV_HOSTNAME }}
+          WEBDAV_LOGIN: ${{ secrets.WEBDAV_LOGIN }}
+          WEBDAV_PASSWORD: ${{ secrets.WEBDAV_PASSWORD }}
+          INSTALLOMATOR_REPO_URL: ${{ vars.INSTALLOMATOR_REPO_URL }}
+          INSTALLOMATOR_REPO_USERNAME: ${{ secrets.INSTALLOMATOR_REPO_USERNAME }}
+          INSTALLOMATOR_REPO_PASSWORD: ${{ secrets.INSTALLOMATOR_REPO_PASSWORD }}
+          INSTALLOMATOR_REPO_BRANCH: ${{ vars.INSTALLOMATOR_REPO_BRANCH }}
+          S3_ENDPOINT_URL: ${{ vars.S3_ENDPOINT_URL }}
+          S3_BUCKET_NAME: ${{ vars.S3_BUCKET_NAME }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          LOG_LEVEL: ${{ vars.LOG_LEVEL }}
+        run: |
+          source .venv/bin/activate
+          python3 DownloadNewApp.py
+      - name: Configure git
+        if: always()
+        run: |
+          git config user.name "MARS Bot"
+          git config user.email "mars-bot@users.noreply.github.com"
+      - name: Commit sw-download.json if changed
+        if: always()
+        run: |
+          git add ${{ vars.DOWNLOADTARGET_JSON }}
+          if git diff --cached --quiet; then
+            echo "No changes in ${{ vars.DOWNLOADTARGET_JSON }}"
+            exit 0
+          fi
+          git commit -m "Automated update of ${{ vars.DOWNLOADTARGET_JSON }}"
+      - name: Push back to source branch
+        if: always()
+        env:
+          BRANCH: ${{ gitea.ref_name }}
+        run: |
+          set -euo pipefail
+          # Ensure we're up to date and prevent overwriting remote changes
+          git fetch origin "$BRANCH"
+          git push --force-with-lease origin "$BRANCH"
+      - name: Cleanup
+        if: always()
+        run: |
+          echo "Cleaning up workspace…"
+          # Remove Python venv
+          rm -rf .venv
+
+          # Remove temporary directories if you created any
+          rm -rf Installomator/ || true
+
+          # Remove generated files that should not persist
+          rm -f *.tmp || true
+
+          # Unset environment variables (only affects this step)
+          unset WEBDAV_LOGIN
+          unset WEBDAV_PASSWORD
+          unset INSTALLOMATOR_REPO_USERNAME
+          unset INSTALLOMATOR_REPO_PASSWORD
+          unset S3_ACCESS_KEY_ID
+          unset S3_SECRET_ACCESS_KEY

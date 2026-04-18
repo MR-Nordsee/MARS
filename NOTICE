@@ -1,0 +1,27 @@
+NOTICE
+======
+
+This project uses the following third-party Python packages and projects.
+The information below is based on installed package metadata and public package repositories.
+
+- anyio — https://pypi.org/project/anyio/ — MIT
+- boto3 — https://github.com/boto/boto3 — Apache-2.0
+- botocore — https://github.com/boto/botocore — Apache-2.0
+- certifi — https://github.com/certifi/python-certifi — MPL-2.0
+- charset-normalizer — https://github.com/jawah/charset_normalizer — MIT
+- h11 — https://github.com/python-hyper/h11 — MIT
+- httpcore — https://www.encode.io/httpcore/ — BSD-3-Clause
+- httpx — https://github.com/encode/httpx — BSD-3-Clause
+- idna — https://pypi.org/project/idna/ — BSD-3-Clause
+- jmespath — https://github.com/jmespath/jmespath.py — MIT
+- jsonpath-ng — https://github.com/h2non/jsonpath-ng — Apache-2.0
+- packaging — https://pypi.org/project/packaging/ — Apache-2.0 OR BSD-2-Clause
+- python-dateutil — https://github.com/dateutil/dateutil — Dual License Apache-2.0 and BSD-3-Clause
+- python-dotenv — https://github.com/theskumar/python-dotenv — BSD-3-Clause
+- requests — https://requests.readthedocs.io — Apache-2.0
+- s3transfer — https://github.com/boto/s3transfer — Apache-2.0
+- six — https://github.com/benjaminp/six — MIT
+- urllib3 — https://pypi.org/project/urllib3/ — MIT
+- webdav4 — https://github.com/skshetry/webdav4 — MIT
+- munki — https://github.com/munki/munki — Apache-2.0 see NOTICE-Munki
+- Installomator — https://github.com/Installomator/Installomator — Apache-2.0 see NOTICE-Installomator
